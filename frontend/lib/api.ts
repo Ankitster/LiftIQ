@@ -1,113 +1,102 @@
-﻿import { supabase } from "@/lib/supabase";
+import supabase from "@/lib/supabase";
 
 const apiBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL;
 
 if (!apiBaseUrl) {
-  throw new Error("EXPO_PUBLIC_API_BASE_URL is not set.");
+  throw new Error("Missing EXPO_PUBLIC_API_BASE_URL");
 }
 
-type JsonBody = Record<string, unknown> | unknown[];
+type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE";
 
-interface ApiRequestConfig<TBody> {
-  path: string;
-  method: "GET" | "POST" | "PATCH" | "DELETE";
-  body?: TBody;
-  headers?: HeadersInit;
+type JsonValue = string | number | boolean | null | JsonObject | JsonArray;
+
+interface JsonObject {
+  [key: string]: JsonValue;
 }
 
-async function getAuthToken(): Promise<string> {
-  const { data, error } = await supabase.auth.getSession();
+type JsonArray = JsonValue[];
 
-  if (error) {
-    throw new Error(error.message);
+export class ApiError extends Error {
+  public readonly status: number;
+  public readonly details: string;
+
+  constructor(message: string, status: number, details: string) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.details = details;
+  }
+}
+
+function buildUrl(path: string): string {
+  if (path.startsWith("http://") || path.startsWith("https://")) {
+    return path;
   }
 
-  const token = data.session?.access_token;
-
-  if (!token) {
-    throw new Error("No active Supabase session. Please sign in again.");
-  }
-
-  return token;
+  const normalizedBaseUrl = apiBaseUrl.endsWith("/") ? apiBaseUrl.slice(0, -1) : apiBaseUrl;
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  return `${normalizedBaseUrl}${normalizedPath}`;
 }
 
-async function request<TResponse, TBody = undefined>(
-  config: ApiRequestConfig<TBody>
+async function getAuthorizationHeader(): Promise<string> {
+  const {
+    data: { session }
+  } = await supabase.auth.getSession();
+
+  const accessToken = session?.access_token;
+  return `Bearer ${accessToken ?? ""}`;
+}
+
+async function request<TResponse, TBody extends JsonValue | undefined = undefined>(
+  method: HttpMethod,
+  path: string,
+  body?: TBody
 ): Promise<TResponse> {
-  const token = await getAuthToken();
-  const url = `${apiBaseUrl}${config.path}`;
+  const authorizationHeader = await getAuthorizationHeader();
 
-  const headers = new Headers(config.headers ?? {});
-  headers.set("Authorization", `Bearer ${token}`);
-
-  const init: RequestInit = {
-    method: config.method,
-    headers
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json"
   };
 
-  if (config.body !== undefined) {
-    headers.set("Content-Type", "application/json");
-    init.body = JSON.stringify(config.body);
-  }
+  headers.Authorization = authorizationHeader;
 
-  const response = await fetch(url, init);
+  const response = await fetch(buildUrl(path), {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+
+  const responseText = await response.text();
 
   if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(errorText || `Request failed with status ${response.status}.`);
+    throw new ApiError(`Request failed: ${method} ${path}`, response.status, responseText);
   }
 
-  if (response.status === 204) {
+  if (!responseText) {
     return undefined as TResponse;
   }
 
-  const contentType = response.headers.get("content-type") ?? "";
-  if (contentType.includes("application/json")) {
-    return (await response.json()) as TResponse;
-  }
-
-  const text = await response.text();
-  return text as unknown as TResponse;
+  return JSON.parse(responseText) as TResponse;
 }
 
-export async function apiGet<TResponse>(path: string, headers?: HeadersInit): Promise<TResponse> {
-  return request<TResponse>({
-    path,
-    method: "GET",
-    headers
-  });
+export async function apiGet<TResponse>(path: string): Promise<TResponse> {
+  return request<TResponse>("GET", path);
 }
 
-export async function apiPost<TResponse, TBody extends JsonBody>(
+export async function apiPost<TResponse, TBody extends JsonValue>(
   path: string,
-  body: TBody,
-  headers?: HeadersInit
+  body: TBody
 ): Promise<TResponse> {
-  return request<TResponse, TBody>({
-    path,
-    method: "POST",
-    body,
-    headers
-  });
+  return request<TResponse, TBody>("POST", path, body);
 }
 
-export async function apiPatch<TResponse, TBody extends JsonBody>(
+export async function apiPatch<TResponse, TBody extends JsonValue>(
   path: string,
-  body: TBody,
-  headers?: HeadersInit
+  body: TBody
 ): Promise<TResponse> {
-  return request<TResponse, TBody>({
-    path,
-    method: "PATCH",
-    body,
-    headers
-  });
+  return request<TResponse, TBody>("PATCH", path, body);
 }
 
-export async function apiDelete<TResponse>(path: string, headers?: HeadersInit): Promise<TResponse> {
-  return request<TResponse>({
-    path,
-    method: "DELETE",
-    headers
-  });
+export async function apiDelete<TResponse>(path: string): Promise<TResponse> {
+  return request<TResponse>("DELETE", path);
 }

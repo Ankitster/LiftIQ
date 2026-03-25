@@ -1,27 +1,25 @@
-﻿import { MMKV } from "react-native-mmkv";
+import { MMKV } from "react-native-mmkv";
 
-export const storage = new MMKV({
-  id: "liftiq-storage"
-});
+export type StorageValue = string | number | boolean | null;
 
-export function setItem<T>(key: string, value: T): void {
+export const storage = new MMKV();
+
+export function setItem<T extends StorageValue>(key: string, value: T): void {
   storage.set(key, JSON.stringify(value));
 }
 
-export function getItem<T>(key: string): T | null {
-  const value = storage.getString(key);
+export function getItem<T extends StorageValue>(key: string): T | null {
+  const rawValue = storage.getString(key);
 
-  if (value === undefined) {
+  if (rawValue === undefined) {
     return null;
   }
 
-  try {
-    return JSON.parse(value) as T;
-  } catch {
-    return null;
-  }
+  return JSON.parse(rawValue) as T;
 }
 
 export function removeItem(key: string): void {
   storage.delete(key);
 }
+
+export default storage;

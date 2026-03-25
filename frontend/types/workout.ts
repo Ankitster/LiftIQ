@@ -1,4 +1,4 @@
-﻿import { StimulusRating, WorkoutStatus } from "@/constants/enums";
+import { StimulusRating, WorkoutStatus } from "@/constants/enums";
 
 export interface WorkoutSession {
   id: string;
@@ -31,7 +31,7 @@ export interface WorkoutExercise {
 
 export interface WorkoutSet {
   id: string;
-  client_set_id: string | null;
+  client_set_id: string;
   workout_exercise_id: string;
   set_number: number;
   weight: number | null;
@@ -52,7 +52,7 @@ export interface NextSuggestion {
 }
 
 export interface PRDetected {
-  type: string;
+  type: "estimated_1rm" | "rep_pr" | "volume";
   value: number;
   previous_value: number;
   delta_percent: number;

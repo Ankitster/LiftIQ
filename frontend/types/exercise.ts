@@ -1,4 +1,4 @@
-﻿import {
+import {
   ExerciseCategory,
   FatigueProfile,
   MovementPattern,

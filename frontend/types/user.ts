@@ -1,5 +1,7 @@
-﻿export type ExperienceLevel = "beginner" | "intermediate" | "advanced";
-export type TrainingGoal = "strength" | "hypertrophy" | "maintenance";
+export type ExperienceLevel = "beginner" | "intermediate" | "advanced";
+
+export type TrainingGoal = "strength" | "hypertrophy" | "maintenance" | "general_fitness";
+
 export type UnitSystem = "kg" | "lbs";
 
 export interface UserProfile {
@@ -27,10 +29,7 @@ export interface UserContextNote {
 }
 
 export interface OnboardingState {
+  user_id: string;
   completed: boolean;
-  completed_at?: string;
-  suggested_template?: {
-    id: string;
-    name: string;
-  } | null;
+  completed_at: string | null;
 }

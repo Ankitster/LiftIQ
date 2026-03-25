@@ -1,4 +1,4 @@
-﻿export const spacing = {
+export const spacing = {
   xs: 4,
   sm: 8,
   md: 16,
@@ -7,4 +7,6 @@
   xxl: 48
 } as const;
 
-export type Spacing = keyof typeof spacing;
+export type SpacingToken = keyof typeof spacing;
+
+export default spacing;
