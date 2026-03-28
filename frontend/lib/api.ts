@@ -1,9 +1,9 @@
-import supabase from "@/lib/supabase";
+import { useAuthStore } from "@/stores/authStore";
 
 const apiBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL;
 
 if (!apiBaseUrl) {
-  throw new Error("Missing EXPO_PUBLIC_API_BASE_URL");
+  console.warn("[API] Missing EXPO_PUBLIC_API_BASE_URL. API calls are disabled until this is set.");
 }
 
 type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE";
@@ -33,18 +33,18 @@ function buildUrl(path: string): string {
     return path;
   }
 
+  if (!apiBaseUrl) {
+    throw new Error("Missing EXPO_PUBLIC_API_BASE_URL");
+  }
+
   const normalizedBaseUrl = apiBaseUrl.endsWith("/") ? apiBaseUrl.slice(0, -1) : apiBaseUrl;
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   return `${normalizedBaseUrl}${normalizedPath}`;
 }
 
-async function getAuthorizationHeader(): Promise<string> {
-  const {
-    data: { session }
-  } = await supabase.auth.getSession();
-
-  const accessToken = session?.access_token;
-  return `Bearer ${accessToken ?? ""}`;
+function getAuthorizationHeader(): string | null {
+  const token = useAuthStore.getState().session?.access_token;
+  return token ? `Bearer ${token}` : null;
 }
 
 async function request<TResponse, TBody extends JsonValue | undefined = undefined>(
@@ -52,13 +52,14 @@ async function request<TResponse, TBody extends JsonValue | undefined = undefine
   path: string,
   body?: TBody
 ): Promise<TResponse> {
-  const authorizationHeader = await getAuthorizationHeader();
-
   const headers: Record<string, string> = {
     "Content-Type": "application/json"
   };
 
-  headers.Authorization = authorizationHeader;
+  const authorizationHeader = getAuthorizationHeader();
+  if (authorizationHeader) {
+    headers.Authorization = authorizationHeader;
+  }
 
   const response = await fetch(buildUrl(path), {
     method,

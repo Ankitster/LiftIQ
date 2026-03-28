@@ -4,12 +4,19 @@
     "slug": "liftiq",
     "scheme": "liftiq",
     "version": "1.0.0",
+    "newArchEnabled": true,
     "orientation": "portrait",
-    "platforms": ["android"],
+    "platforms": [
+      "android"
+    ],
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#1A1A2E"
-      }
-    }
+      },
+      "package": "com.anonymous.liftiq"
+    },
+    "plugins": [
+      "expo-asset"
+    ]
   }
 }

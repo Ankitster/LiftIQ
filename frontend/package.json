@@ -1,32 +1,38 @@
 {
   "name": "liftiq-frontend",
   "version": "1.0.0",
-  "private": true,
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start",
-    "android": "expo start --android"
+    "android": "expo run:android",
+    "ios": "expo run:ios"
   },
   "dependencies": {
-    "expo": "~52.0.0",
-    "expo-router": "~4.0.0",
-    "react": "18.3.0",
-    "react-native": "0.76.0",
-    "typescript": "~5.3.0",
+    "@gorhom/bottom-sheet": "^5.0.0",
     "@supabase/supabase-js": "^2.45.0",
     "@tanstack/react-query": "^5.0.0",
-    "zustand": "^5.0.0",
-    "react-native-mmkv": "^3.0.0",
-    "expo-haptics": "~14.0.0",
+    "expo": "~52.0.0",
+    "expo-asset": "~11.0.5",
     "expo-av": "~15.0.0",
+    "expo-constants": "~17.0.8",
+    "expo-haptics": "~14.0.0",
+    "expo-linking": "~7.0.5",
     "expo-notifications": "~0.29.0",
-    "react-native-reanimated": "~3.16.0",
+    "expo-router": "~4.0.0",
+    "expo-status-bar": "~2.0.1",
+    "react": "18.3.1",
+    "react-native": "0.76.9",
     "react-native-gesture-handler": "~2.20.0",
-    "@gorhom/bottom-sheet": "^5.0.0",
-    "victory-native": "^41.0.0"
+    "react-native-mmkv": "^3.0.0",
+    "react-native-reanimated": "~3.16.0",
+    "react-native-safe-area-context": "4.12.0",
+    "react-native-screens": "~4.4.0",
+    "victory-native": "^36.9.2",
+    "zustand": "^5.0.0"
   },
   "devDependencies": {
+    "@babel/core": "^7.20.0",
     "@types/react": "~18.3.0",
-    "@babel/core": "^7.20.0"
+    "typescript": "~5.3.0"
   }
 }
