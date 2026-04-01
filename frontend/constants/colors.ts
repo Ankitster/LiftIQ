@@ -1,13 +1,13 @@
 export const colors = {
-  background: "#1A1A2E",
-  surface: "#16213E",
-  primary: "#E94560",
-  primaryMuted: "#0F3460",
+  background: "#000000",
+  surface: "#111111",
+  surfaceElevated: "#1A1A1A",
+  primary: "#22C55E",
+  warning: "#F97316",
   text: "#FFFFFF",
-  textMuted: "#6B7280",
-  success: "#22C55E",
-  warning: "#F59E0B",
-  border: "#1F2937"
+  textMuted: "#9CA3AF",
+  border: "#1F2937",
+  successTint: "#0F2918"
 } as const;
 
 export type ColorToken = keyof typeof colors;

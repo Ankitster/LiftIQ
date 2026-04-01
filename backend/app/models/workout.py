@@ -15,7 +15,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
 
@@ -28,10 +28,7 @@ class WorkoutSession(Base):
     )
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
-    user_id: Mapped[UUID | None] = mapped_column(
-        PGUUID(as_uuid=True),
-        ForeignKey("auth.users.id", ondelete="CASCADE"),
-    )
+    user_id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), nullable=False)
     name: Mapped[str | None] = mapped_column(Text)
     started_at: Mapped[datetime | None] = mapped_column(DateTime)
     ended_at: Mapped[datetime | None] = mapped_column(DateTime)
@@ -45,6 +42,11 @@ class WorkoutSession(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=text("NOW()"), nullable=False)
     client_updated_at: Mapped[datetime | None] = mapped_column(DateTime)
     is_synced: Mapped[bool] = mapped_column(Boolean, server_default=text("FALSE"), nullable=False)
+    exercises: Mapped[list["WorkoutExercise"]] = relationship(
+        "WorkoutExercise",
+        back_populates="session",
+        cascade="all, delete-orphan",
+    )
 
 
 class WorkoutExercise(Base):
@@ -62,6 +64,12 @@ class WorkoutExercise(Base):
     original_exercise_id: Mapped[UUID | None] = mapped_column(PGUUID(as_uuid=True), ForeignKey("exercises.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=text("NOW()"), nullable=False)
     client_updated_at: Mapped[datetime | None] = mapped_column(DateTime)
+    session: Mapped[WorkoutSession] = relationship("WorkoutSession", back_populates="exercises")
+    sets: Mapped[list["WorkoutSet"]] = relationship(
+        "WorkoutSet",
+        back_populates="workout_exercise",
+        cascade="all, delete-orphan",
+    )
 
 
 class WorkoutSet(Base):
@@ -73,7 +81,7 @@ class WorkoutSet(Base):
     )
 
     id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True, default=uuid4)
-    client_set_id: Mapped[UUID | None] = mapped_column(PGUUID(as_uuid=True), unique=True)
+    client_set_id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), unique=True, nullable=False)
     workout_exercise_id: Mapped[UUID | None] = mapped_column(
         PGUUID(as_uuid=True),
         ForeignKey("workout_exercises.id", ondelete="CASCADE"),
@@ -88,3 +96,4 @@ class WorkoutSet(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=text("NOW()"), nullable=False)
     client_updated_at: Mapped[datetime | None] = mapped_column(DateTime)
     is_synced: Mapped[bool] = mapped_column(Boolean, server_default=text("FALSE"), nullable=False)
+    workout_exercise: Mapped[WorkoutExercise] = relationship("WorkoutExercise", back_populates="sets")

@@ -43,8 +43,9 @@ Every write-able record tracks:
 - `is_synced` — whether the record has been pushed to the server
 - `client_updated_at` — client-side timestamp for conflict resolution
 
-### Use Supabase Auth
-No custom `users` table. All foreign keys reference `auth.users(id)` directly.
+### Supabase Auth (Auth Only)
+No custom `users` table. `user_id` is stored as `UUID NOT NULL` and comes from the Supabase JWT (`sub`).
+No foreign key to Supabase auth tables is used. Backend ownership checks enforce user isolation.
 
 ---
 
@@ -64,7 +65,7 @@ CREATE EXTENSION IF NOT EXISTS "vector";    -- pgvector, activate in V2
 ```sql
 CREATE TABLE user_profiles (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id         UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+    user_id         UUID NOT NULL,
 
     name            TEXT,
     age             INT,
@@ -94,7 +95,7 @@ Injected into every Gemini API call as plain text. No vector search in V1.
 ```sql
 CREATE TABLE user_context_notes (
     id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id     UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+    user_id         UUID NOT NULL,
 
     note        TEXT NOT NULL,
     source      TEXT,   -- user_input / ai_detected
@@ -224,7 +225,7 @@ One row per workout session.
 ```sql
 CREATE TABLE workout_sessions (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id         UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+    user_id         UUID NOT NULL,
 
     name            TEXT,   -- Push Day / Custom / etc.
 
@@ -239,7 +240,7 @@ CREATE TABLE workout_sessions (
     total_volume    FLOAT,  -- calculated on finish, stored for History screen
     total_sets      INT,    -- calculated on finish, stored for History screen
 
-    ai_narrative    TEXT,   -- generated async, delivered via Supabase Realtime
+    ai_narrative    TEXT,   -- generated async, fetched by client polling /workouts/{id}/summary
 
     created_at          TIMESTAMP DEFAULT NOW(),
     updated_at          TIMESTAMP DEFAULT NOW(),
@@ -323,7 +324,7 @@ CREATE TABLE workout_sets (
 ```sql
 CREATE TABLE templates (
     id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id     UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+    user_id         UUID NOT NULL,
 
     name        TEXT,
 
@@ -374,7 +375,7 @@ This query is covered by `idx_sets_progress`.
 CREATE TABLE personal_records (
     id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
 
-    user_id     UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+    user_id         UUID NOT NULL,
     exercise_id UUID REFERENCES exercises(id),
 
     type        TEXT,   -- estimated_1rm / rep_pr / volume
@@ -410,7 +411,7 @@ WHERE reps IS NULL;
 ```sql
 CREATE TABLE body_weight_logs (
     id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id     UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+    user_id         UUID NOT NULL,
 
     weight      FLOAT,
     logged_at   TIMESTAMP DEFAULT NOW()
@@ -427,7 +428,7 @@ One row per user. Created on first launch.
 
 ```sql
 CREATE TABLE onboarding_state (
-    user_id         UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    user_id         UUID PRIMARY KEY,
 
     completed       BOOLEAN DEFAULT FALSE,
     completed_at    TIMESTAMP
@@ -443,7 +444,7 @@ Created by `deload_service.py` inside `POST /workouts/{id}/finish` when detectio
 ```sql
 CREATE TABLE deload_events (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id         UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+    user_id         UUID NOT NULL,
 
     detected_at     TIMESTAMP DEFAULT NOW(),
 
@@ -527,7 +528,7 @@ FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 ## 13. Table Relationship Overview
 
 ```
-auth.users (Supabase managed)
+Supabase Auth user_id (JWT subject only; no DB foreign key)
   ├── user_profiles
   ├── user_context_notes
   ├── onboarding_state

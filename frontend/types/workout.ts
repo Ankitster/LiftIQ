@@ -72,3 +72,13 @@ export interface LogSetResponse {
   next_suggestion: NextSuggestion | null;
   pr_detected: PRDetected | null;
 }
+
+export interface ActiveWorkout {
+  session_id: string;
+  name: string;
+  started_at: string;
+  status: string;
+  exercise_count: number;
+  set_count: number;
+  elapsed_minutes: number;
+}

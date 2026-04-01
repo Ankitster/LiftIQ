@@ -31,9 +31,9 @@
 | Local state | Zustand | v5+ | Lightweight UI state |
 | Local storage | react-native-mmkv | v3+ | Offline workout queue |
 | Backend API | Python FastAPI | v0.115+ | Async, modular |
-| Database | PostgreSQL | v16+ | Hosted on Supabase |
-| Auth | Supabase Auth | — | JWT-based, no custom auth |
-| Realtime | Supabase Realtime | — | Async narrative delivery |
+| Database | PostgreSQL | v16+ | Self-hosted via Docker (local), managed optional in production |
+| Auth | Supabase Auth | - | Auth only; JWT-based, no custom auth |
+| Narrative delivery | API polling | - | Client polls workout summary for ai_narrative |
 | Vector extension | pgvector | v0.7+ | Install now, activate V2 |
 | AI engine | Google Gemini API | 1.5 Flash / Pro | Abstracted via ai_service.py |
 | Speech-to-text | @react-native-voice/voice | v3+ | On-device STT, Android |
@@ -73,7 +73,7 @@ react-native-reanimated        — smooth animations
 react-native-gesture-handler   — swipe-to-delete, drag-to-reorder
 victory-native                 — progress charts (strength, volume, bodyweight)
 expo-notifications             — rest timer background notification
-@supabase/supabase-js          — Supabase client (auth, realtime, DB)
+@supabase/supabase-js          - Supabase Auth client (auth only)
 ```
 
 ### Install Commands
@@ -180,23 +180,22 @@ celery -A app.celery_app worker --loglevel=info
 
 ## 4. Database
 
-### Supabase (Hosted PostgreSQL)
+### PostgreSQL (Self-Hosted for Local Development)
 
-Supabase is the recommended database host. It provides:
-- Hosted PostgreSQL v16
-- Built-in Auth (replaces custom auth system)
-- Realtime subscriptions (used for async narrative delivery)
-- pgvector extension (pre-installed)
-- Storage (for future exercise images/animations)
+Primary database is PostgreSQL running in Docker for local development.
 
-**Setup steps:**
-1. Create project at supabase.com
-2. Go to SQL Editor
-3. Run the full schema from `database-schema.md`
-4. Run the seed script to load `knowledge-base.csv` into the `exercises` table
-5. Copy connection string and API keys to `.env`
+- Local dev: self-hosted PostgreSQL v16 container
+- Production: PostgreSQL on Railway/Fly.io or any managed PostgreSQL provider
+- Supabase is not used as the application database
+- pgvector extension remains available for V2
 
-### Extensions (run once in Supabase SQL Editor)
+### Setup steps:
+1. Start the PostgreSQL container via Docker Compose
+2. Run the full schema from `database-schema.md`
+3. Run the seed script to load `knowledge-base.csv` into `exercises`
+4. Copy connection string and auth secrets to `.env`
+
+### Extensions (run once in PostgreSQL)
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
@@ -256,7 +255,7 @@ import google.generativeai as genai
 
 ### Supabase Auth
 
-No setup required beyond Supabase project creation. The frontend uses `@supabase/supabase-js` to handle login/signup. The backend validates the JWT on every request using `python-jose`.
+Supabase Auth is used exclusively for authentication. The database is fully decoupled and runs on a self-hosted PostgreSQL instance. The frontend uses `@supabase/supabase-js` for auth, and the backend validates Supabase JWTs on every protected request using `python-jose`.
 
 ### Speech-to-Text
 
@@ -336,7 +335,7 @@ fly secrets set GEMINI_API_KEY=... SUPABASE_JWT_SECRET=...
 fly deploy
 ```
 
-**Database:** Supabase (managed — no separate deployment needed)
+**Database:** PostgreSQL (self-hosted locally via Docker; managed PostgreSQL optional in production)
 
 **Frontend:** Expo EAS Build
 
@@ -354,11 +353,10 @@ eas build --platform android
 
 ```env
 # Database
-DATABASE_URL=postgresql://postgres:[password]@db.supabase.co:5432/postgres
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/liftiq
 
 # Supabase
 SUPABASE_URL=https://[project-ref].supabase.co
-SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 SUPABASE_JWT_SECRET=your-jwt-secret
 
 # AI
@@ -406,7 +404,7 @@ cd gym-tracker
 # 2. Set up frontend
 cd frontend
 npm install
-cp .env.example .env          # fill in Supabase keys
+cp .env.example .env          # fill in Supabase Auth and API keys
 
 # 3. Set up backend
 cd ../backend
@@ -504,7 +502,7 @@ gym-tracker/
 │   │   ├── workoutStore.ts           ← active session state
 │   │   └── timerStore.ts             ← rest timer state
 │   ├── lib/
-│   │   ├── supabase.ts               ← Supabase client init
+│   │   ├── supabase.ts               ← Supabase Auth client init
 │   │   ├── api.ts                    ← axios/fetch base config
 │   │   └── mmkv.ts                   ← MMKV storage instance
 │   ├── types/                        ← TypeScript types
@@ -532,11 +530,11 @@ gym-tracker/
 │   │   │   ├── rule_engine.py        ← deterministic progression logic
 │   │   │   ├── pr_service.py         ← PR detection on every set log
 │   │   │   ├── deload_service.py     ← runs inside finish endpoint
-│   │   │   ├── narrative_service.py  ← background job, Supabase Realtime
+│   │   │   ├── narrative_service.py  - background job, narrative fetched via polling
 │   │   │   └── sync_service.py       ← upsert logic for /sync
 │   │   ├── models/                   ← SQLAlchemy table models
 │   │   ├── schemas/                  ← Pydantic request/response schemas
-│   │   ├── db.py                     ← database connection, Supabase client
+│   │   ├── db.py                     - database connection and session management
 │   │   └── celery_app.py             ← Celery configuration
 │   ├── alembic/                      ← database migrations
 │   ├── scripts/
@@ -582,7 +580,9 @@ gym-tracker/
 | Zustand over Context API | Lightweight. No boilerplate. Ideal for transient UI state like active workout. |
 | react-native-mmkv over AsyncStorage | 10x faster. Synchronous reads. Critical for offline set logging with no latency. |
 | FastAPI over Django/Flask | Async by default. Built-in Pydantic validation. Ideal for I/O-heavy LLM calls. |
-| Supabase over raw AWS | Auth + DB + Realtime + pgvector in one platform. Drastically reduces backend scope for V1. |
+| Self-hosted PostgreSQL over platform-coupled DB | Full control of schema, infra parity with local Docker, no platform lock-in for data layer. |
 | Gemini over GPT-4 | Cost-effective at scale. Flash model is fast enough for real-time use cases. Abstracted so it can be swapped. |
 | @react-native-voice over Whisper | Free, on-device, no latency, works offline. Whisper is the V2 upgrade path if accuracy is insufficient. |
 | Railway/Fly.io over AWS | Zero-config deployment for a single FastAPI service. AWS is overkill for V1. |
+
+

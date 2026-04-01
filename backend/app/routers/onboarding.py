@@ -1,13 +1,14 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.dependencies import get_current_user, get_db
+from app.core.security import error_detail, get_current_user_id
+from app.dependencies.db import get_db
 from app.models.user_profile import OnboardingState, UserProfile
 from app.schemas.onboarding import (
     OnboardingCompleteRequest,
@@ -17,16 +18,6 @@ from app.schemas.onboarding import (
 )
 
 router = APIRouter(prefix="/api/v1/onboarding", tags=["Onboarding"])
-
-
-def error_detail(code: str, message: str, field: str | None = None) -> dict[str, dict[str, str]]:
-    payload: dict[str, str] = {
-        "code": code,
-        "message": message,
-    }
-    if field is not None:
-        payload["field"] = field
-    return {"error": payload}
 
 
 def build_suggested_template(goal: str, days_per_week: int) -> SuggestedTemplate | None:
@@ -40,10 +31,9 @@ def build_suggested_template(goal: str, days_per_week: int) -> SuggestedTemplate
 
 @router.get("/status", response_model=OnboardingStatusResponse)
 def get_onboarding_status(
-    current_user: dict[str, UUID] = Depends(get_current_user),
+    user_id: UUID = Depends(get_current_user_id),
     db: Session = Depends(get_db),
 ) -> OnboardingStatusResponse:
-    user_id = current_user["sub"]
     onboarding_state = db.scalar(select(OnboardingState).where(OnboardingState.user_id == user_id))
     if onboarding_state is None:
         return OnboardingStatusResponse(completed=False)
@@ -54,7 +44,7 @@ def get_onboarding_status(
 @router.post("/complete", response_model=OnboardingCompleteResponse)
 def complete_onboarding(
     payload: OnboardingCompleteRequest,
-    current_user: dict[str, UUID] = Depends(get_current_user),
+    user_id: UUID = Depends(get_current_user_id),
     db: Session = Depends(get_db),
 ) -> OnboardingCompleteResponse:
     if payload.days_per_week <= 0:
@@ -85,7 +75,6 @@ def complete_onboarding(
             ),
         )
 
-    user_id = current_user["sub"]
     profile_rows = db.scalars(
         select(UserProfile).where(UserProfile.user_id == user_id).order_by(UserProfile.created_at.asc())
     ).all()
@@ -109,16 +98,17 @@ def complete_onboarding(
         db.add(onboarding_state)
 
     onboarding_state.completed = True
-    onboarding_state.completed_at = datetime.utcnow()
+    onboarding_state.completed_at = datetime.now(UTC).replace(tzinfo=None)
 
     db.commit()
     db.refresh(onboarding_state)
 
     suggested_template = build_suggested_template(payload.goal, payload.days_per_week)
-    completed_at = onboarding_state.completed_at or datetime.utcnow()
+    completed_at = onboarding_state.completed_at or datetime.now(UTC).replace(tzinfo=None)
 
     return OnboardingCompleteResponse(
         completed=True,
         completed_at=completed_at,
         suggested_template=suggested_template,
     )
+

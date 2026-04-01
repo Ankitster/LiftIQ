@@ -4,7 +4,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, aliased
 
-from app.dependencies import get_current_user, get_db
+from app.core.security import error_detail, get_current_user_id
+from app.dependencies.db import get_db
 from app.models.exercise import Exercise, ExerciseFormCue as ExerciseFormCueModel
 from app.models.exercise import ExerciseSubstitution as ExerciseSubstitutionModel
 from app.models.personal_record import PersonalRecord
@@ -58,11 +59,9 @@ def list_exercises(
 @router.get("/{exercise_id}/last-performance", response_model=LastPerformanceResponse)
 def get_last_performance(
     exercise_id: UUID,
-    current_user: dict[str, UUID] = Depends(get_current_user),
+    user_id: UUID = Depends(get_current_user_id),
     db: Session = Depends(get_db),
 ) -> LastPerformanceResponse:
-    user_id = current_user["sub"]
-
     latest_session = (
         select(
             WorkoutSession.id.label("session_id"),
@@ -121,11 +120,9 @@ def get_last_performance(
 @router.get("/{exercise_id}/personal-records", response_model=PersonalRecordsResponse)
 def get_personal_records(
     exercise_id: UUID,
-    current_user: dict[str, UUID] = Depends(get_current_user),
+    user_id: UUID = Depends(get_current_user_id),
     db: Session = Depends(get_db),
 ) -> PersonalRecordsResponse:
-    user_id = current_user["sub"]
-
     estimated_record = db.scalar(
         select(PersonalRecord)
         .where(
@@ -179,7 +176,7 @@ def get_exercise_detail(exercise_id: UUID, db: Session = Depends(get_db)) -> Exe
     if exercise is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Exercise not found.",
+            detail=error_detail(code="NOT_FOUND", message="Exercise not found."),
         )
 
     form_cue_rows = db.scalars(

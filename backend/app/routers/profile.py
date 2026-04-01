@@ -4,7 +4,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.dependencies import get_current_user, get_db
+from app.core.security import error_detail, get_current_user_id
+from app.dependencies.db import get_db
 from app.models.user_profile import UserProfile
 from app.schemas.profile import ProfileCreate, ProfileResponse
 
@@ -13,15 +14,14 @@ router = APIRouter(prefix="/api/v1/profile", tags=["Profile"])
 
 @router.get("", response_model=ProfileResponse)
 def get_profile(
-    current_user: dict[str, UUID] = Depends(get_current_user),
+    user_id: UUID = Depends(get_current_user_id),
     db: Session = Depends(get_db),
 ) -> UserProfile:
-    user_id = current_user["user_id"]
     profile = db.scalar(select(UserProfile).where(UserProfile.user_id == user_id))
     if profile is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Profile not found.",
+            detail=error_detail(code="NOT_FOUND", message="Profile not found."),
         )
 
     return profile
@@ -30,10 +30,9 @@ def get_profile(
 @router.post("", response_model=ProfileResponse)
 def upsert_profile(
     payload: ProfileCreate,
-    current_user: dict[str, UUID] = Depends(get_current_user),
+    user_id: UUID = Depends(get_current_user_id),
     db: Session = Depends(get_db),
 ) -> UserProfile:
-    user_id = current_user["user_id"]
     existing_profiles = db.scalars(
         select(UserProfile).where(UserProfile.user_id == user_id).order_by(UserProfile.created_at.asc())
     ).all()
@@ -53,3 +52,4 @@ def upsert_profile(
     db.commit()
     db.refresh(profile)
     return profile
+

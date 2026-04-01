@@ -1,4 +1,4 @@
-"""initial schema
+﻿"""initial schema
 
 Revision ID: 177301e0f21c
 Revises: 
@@ -39,20 +39,18 @@ def upgrade() -> None:
     op.create_index('idx_exercise_canonical', 'exercises', ['canonical_name'], unique=False)
     op.create_table('body_weight_logs',
     sa.Column('id', sa.UUID(), nullable=False),
-    sa.Column('user_id', sa.UUID(), nullable=True),
+    sa.Column('user_id', sa.UUID(), nullable=False),
     sa.Column('weight', sa.Float(), nullable=True),
     sa.Column('logged_at', sa.DateTime(), server_default=sa.text('NOW()'), nullable=False),
-    sa.ForeignKeyConstraint(['user_id'], ['auth.users.id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('id')
     )
     op.create_table('deload_events',
     sa.Column('id', sa.UUID(), nullable=False),
-    sa.Column('user_id', sa.UUID(), nullable=True),
+    sa.Column('user_id', sa.UUID(), nullable=False),
     sa.Column('detected_at', sa.DateTime(), server_default=sa.text('NOW()'), nullable=False),
     sa.Column('dismissed', sa.Boolean(), server_default=sa.text('FALSE'), nullable=False),
     sa.Column('dismissed_at', sa.DateTime(), nullable=True),
     sa.Column('accepted', sa.Boolean(), server_default=sa.text('FALSE'), nullable=False),
-    sa.ForeignKeyConstraint(['user_id'], ['auth.users.id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('id')
     )
     op.create_index('idx_deload_user', 'deload_events', ['user_id', sa.text('detected_at DESC')], unique=False)
@@ -87,43 +85,39 @@ def upgrade() -> None:
     sa.Column('user_id', sa.UUID(), nullable=False),
     sa.Column('completed', sa.Boolean(), server_default=sa.text('FALSE'), nullable=False),
     sa.Column('completed_at', sa.DateTime(), nullable=True),
-    sa.ForeignKeyConstraint(['user_id'], ['auth.users.id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('user_id')
     )
     op.create_table('personal_records',
     sa.Column('id', sa.UUID(), nullable=False),
-    sa.Column('user_id', sa.UUID(), nullable=True),
+    sa.Column('user_id', sa.UUID(), nullable=False),
     sa.Column('exercise_id', sa.UUID(), nullable=True),
     sa.Column('type', sa.Text(), nullable=True),
     sa.Column('value', sa.Float(), nullable=True),
     sa.Column('reps', sa.Integer(), nullable=True),
     sa.Column('achieved_at', sa.DateTime(), nullable=True),
     sa.ForeignKeyConstraint(['exercise_id'], ['exercises.id'], ),
-    sa.ForeignKeyConstraint(['user_id'], ['auth.users.id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('id')
     )
     op.create_index('unique_1rm_pr', 'personal_records', ['user_id', 'exercise_id', 'type'], unique=True, postgresql_where=sa.text('reps IS NULL'))
     op.create_index('unique_rep_pr', 'personal_records', ['user_id', 'exercise_id', 'type', 'reps'], unique=True, postgresql_where=sa.text('reps IS NOT NULL'))
     op.create_table('templates',
     sa.Column('id', sa.UUID(), nullable=False),
-    sa.Column('user_id', sa.UUID(), nullable=True),
+    sa.Column('user_id', sa.UUID(), nullable=False),
     sa.Column('name', sa.Text(), nullable=True),
     sa.Column('created_at', sa.DateTime(), server_default=sa.text('NOW()'), nullable=False),
-    sa.ForeignKeyConstraint(['user_id'], ['auth.users.id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('id')
     )
     op.create_table('user_context_notes',
     sa.Column('id', sa.UUID(), nullable=False),
-    sa.Column('user_id', sa.UUID(), nullable=True),
+    sa.Column('user_id', sa.UUID(), nullable=False),
     sa.Column('note', sa.Text(), nullable=False),
     sa.Column('source', sa.Text(), nullable=True),
     sa.Column('created_at', sa.DateTime(), server_default=sa.text('NOW()'), nullable=False),
-    sa.ForeignKeyConstraint(['user_id'], ['auth.users.id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('id')
     )
     op.create_table('user_profiles',
     sa.Column('id', sa.UUID(), nullable=False),
-    sa.Column('user_id', sa.UUID(), nullable=True),
+    sa.Column('user_id', sa.UUID(), nullable=False),
     sa.Column('name', sa.Text(), nullable=True),
     sa.Column('age', sa.Integer(), nullable=True),
     sa.Column('gender', sa.Text(), nullable=True),
@@ -135,12 +129,11 @@ def upgrade() -> None:
     sa.Column('unit_system', sa.Text(), server_default=sa.text("'kg'"), nullable=True),
     sa.Column('created_at', sa.DateTime(), server_default=sa.text('NOW()'), nullable=False),
     sa.Column('updated_at', sa.DateTime(), server_default=sa.text('NOW()'), nullable=False),
-    sa.ForeignKeyConstraint(['user_id'], ['auth.users.id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('id')
     )
     op.create_table('workout_sessions',
     sa.Column('id', sa.UUID(), nullable=False),
-    sa.Column('user_id', sa.UUID(), nullable=True),
+    sa.Column('user_id', sa.UUID(), nullable=False),
     sa.Column('name', sa.Text(), nullable=True),
     sa.Column('started_at', sa.DateTime(), nullable=True),
     sa.Column('ended_at', sa.DateTime(), nullable=True),
@@ -154,7 +147,6 @@ def upgrade() -> None:
     sa.Column('updated_at', sa.DateTime(), server_default=sa.text('NOW()'), nullable=False),
     sa.Column('client_updated_at', sa.DateTime(), nullable=True),
     sa.Column('is_synced', sa.Boolean(), server_default=sa.text('FALSE'), nullable=False),
-    sa.ForeignKeyConstraint(['user_id'], ['auth.users.id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('id')
     )
     op.create_index('idx_sessions_user', 'workout_sessions', ['user_id'], unique=False)
@@ -187,7 +179,7 @@ def upgrade() -> None:
     op.create_index('idx_exercises_session', 'workout_exercises', ['session_id'], unique=False)
     op.create_table('workout_sets',
     sa.Column('id', sa.UUID(), nullable=False),
-    sa.Column('client_set_id', sa.UUID(), nullable=True),
+    sa.Column('client_set_id', sa.UUID(), nullable=False),
     sa.Column('workout_exercise_id', sa.UUID(), nullable=True),
     sa.Column('set_number', sa.Integer(), nullable=True),
     sa.Column('weight', sa.Float(), nullable=True),
@@ -238,3 +230,5 @@ def downgrade() -> None:
     op.drop_index('idx_exercise_canonical', table_name='exercises')
     op.drop_table('exercises')
     # ### end Alembic commands ###
+
+

@@ -480,7 +480,7 @@ progress looks like. 💪
 - Deload signals (if any)
 - User's training history and goals
 
-**Delivery:** Generated asynchronously after session finish. Delivered via **Supabase Realtime** — no polling. Client shows skeleton ("Generating your summary...") until narrative arrives.
+**Delivery:** Generated asynchronously after session finish. Client polls `GET /workouts/{id}/summary` until `ai_narrative` is available. Show skeleton ("Generating your summary...") while polling.
 
 **Share button:**
 ```
@@ -646,16 +646,18 @@ app/
 
 Add Celery + Redis for background jobs when needed (narrative generation is the first candidate).
 
-### 8.3 Database — PostgreSQL (Supabase)
+### 8.3 Database - PostgreSQL (Self-Hosted)
 
-Supabase provides hosted PostgreSQL with pgvector, Auth, and Realtime built in.
+PostgreSQL is the primary application database, decoupled from Supabase.
+Supabase Auth is used exclusively for authentication. The database is fully decoupled and runs on a self-hosted PostgreSQL instance.
 
-- **Supabase Auth** replaces a custom auth system entirely
-- **Supabase Realtime** delivers async AI narrative to client without polling
-- **pgvector** installed from day one, activated in V2
-- Use **Alembic** for migrations
+- Supabase Auth is retained exclusively for authentication
+- Database runs locally via Docker in development
+- Production uses PostgreSQL on Railway/Fly.io or another managed provider
+- pgvector installed from day one, activated in V2
+- Use Alembic for migrations
 
-### 8.4 AI Engine — Google Gemini API
+### 8.4 AI Engine - Google Gemini API
 
 Abstracted behind `ai_service.py`. Gemini 1.5 Flash for speed-sensitive tasks, Gemini 1.5 Pro for narrative generation.
 
@@ -672,7 +674,7 @@ Upgrade path: OpenAI Whisper API in V2 if accuracy in noisy environments becomes
 ### 8.6 Infrastructure
 
 - **Local dev:** Docker Compose (FastAPI + PostgreSQL)
-- **Production:** Railway or Fly.io for FastAPI; Supabase for database + auth
+- **Production:** Railway or Fly.io for FastAPI + PostgreSQL; any managed PostgreSQL provider is acceptable
 
 ### 8.7 Full Stack Summary
 
@@ -683,10 +685,9 @@ Upgrade path: OpenAI Whisper API in V2 if accuracy in noisy environments becomes
 | State management | Zustand + TanStack Query |
 | Local storage | react-native-mmkv |
 | Backend API | Python FastAPI |
-| Database | PostgreSQL (Supabase hosted) |
+| Database | PostgreSQL (self-hosted local, managed optional in production) |
 | Vector extension | pgvector (install now, use V2) |
 | Auth | Supabase Auth |
-| Realtime | Supabase Realtime |
 | AI engine | Google Gemini (abstracted via ai_service.py) |
 | Speech-to-text | @react-native-voice/voice |
 | Background jobs | Celery + Redis (when needed) |
@@ -766,4 +767,4 @@ Upgrade path: OpenAI Whisper API in V2 if accuracy in noisy environments becomes
 | Version | Date | Summary |
 |---|---|---|
 | 1.0 (original) | Initial | Original PRD draft |
-| 1.0 (final) | March 2026 | Added: rest timer, workout templates, plate calculator, end-of-session AI narrative, bodyweight/RPE logging, data export, onboarding flow, crash recovery. Confirmed WOW factors: voice logging, deload detection, plate calculator, AI narrative. Removed from MVP: split generator, CSV import. Updated tech stack: added Supabase, Expo Router, TanStack Query, react-native-mmkv, clarified STT library. Added AI memory architecture, progression logic approach, async narrative via Supabase Realtime. |
+| 1.0 (final) | March 2026 | Added: rest timer, workout templates, plate calculator, end-of-session AI narrative, bodyweight/RPE logging, data export, onboarding flow, crash recovery. Confirmed WOW factors: voice logging, deload detection, plate calculator, AI narrative. Removed from MVP: split generator, CSV import. Updated tech stack: added Supabase Auth, Expo Router, TanStack Query, react-native-mmkv, clarified STT library. Added AI memory architecture, progression logic approach, async narrative fetch via API polling. |

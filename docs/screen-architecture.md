@@ -72,7 +72,7 @@ Workout Flow (FAB triggered)
   └── Finish Flow
         ├── Confirmation dialog
         ├── Stimulus rating
-        ├── AI narrative (Supabase Realtime)
+        ├── AI narrative (async + polling)
         └── Save + Share
 
 Progress
@@ -484,7 +484,7 @@ Consistency: 3 of 3 this week. 💪
                               [ 📤 Share ]
 ```
 
-- Narrative delivered via Supabase Realtime — no polling
+- Narrative generated asynchronously; client polls `GET /workouts/{id}/summary` for `ai_narrative`
 - Skeleton shown while generating:
   ```
   Generating your summary...

@@ -61,6 +61,8 @@ Authentication is handled entirely by **Supabase Auth**. No custom auth endpoint
 - Backend validates JWT and extracts `user_id` from token
 - All data is scoped to `user_id` — cross-user access is impossible at DB level
 
+Supabase Auth is used exclusively for authentication. The database is fully decoupled and runs on a self-hosted PostgreSQL instance.
+
 No `POST /auth/verify` endpoint. JWT validation happens as middleware on every protected route.
 
 ---
@@ -449,7 +451,7 @@ Returns full nested session data. Used for crash recovery and history detail vie
 }
 ```
 
-Note: `ai_narrative` may be `null` if background job has not yet completed. Client subscribes to Supabase Realtime for the `ai_narrative` column update.
+Note: `ai_narrative` may be `null` if background job has not yet completed. Client polls `GET /workouts/{id}/summary` until `ai_narrative` is available.
 
 ---
 
@@ -575,7 +577,7 @@ Finishes a workout session. Triggers background jobs non-blocking.
 }
 ```
 
-Narrative delivered via Supabase Realtime when ready. Client shows skeleton until `ai_narrative` column updates on the session row.
+Client shows a skeleton while polling `GET /workouts/{id}/summary` until `ai_narrative` is available.
 
 ---
 
@@ -1163,12 +1165,12 @@ app/
 │   ├── rule_engine.py        ← deterministic progression logic
 │   ├── pr_service.py         ← PR detection on every set log
 │   ├── deload_service.py     ← runs inside finish endpoint
-│   ├── narrative_service.py  ← background job, updates via Supabase Realtime
+│   ├── narrative_service.py  ← background job, fetched by client polling
 │   └── sync_service.py       ← handles upsert logic for /sync
 │
 ├── models/                   ← SQLAlchemy table models
 ├── schemas/                  ← Pydantic request/response schemas
-└── db.py                     ← database connection, Supabase client
+└── db.py                     ← database connection and SQLAlchemy session setup
 ```
 
 **Key Principle:** `ai_service.py` is an abstraction layer. All other services call `ai_service.py`, never Gemini directly. Swapping to GPT-4o or Claude requires changes only in `ai_service.py`.

@@ -1,1 +1,1 @@
-# narrative_service.py � background job, Supabase Realtime
+﻿# narrative_service.py — background job, fetched by client polling

@@ -2,7 +2,7 @@
 
 ## Phase 1 — Foundation (do these first, in order)
 - [ ] T01: Initialise Expo project with TypeScript and Expo Router
-- [ ] T02: Set up Supabase client (auth + realtime)
+- [ ] T02: Set up Supabase Auth client (auth only)
 - [ ] T03: Set up FastAPI project structure per tech-stack.md
 - [ ] T04: Run database migrations from database-schema.md
 - [ ] T05: Seed exercises table from knowledge-base.csv
@@ -30,7 +30,7 @@
 - [ ] T21: Voice logging (hold-to-speak + confirmation card)
 - [ ] T22: Plate calculator (inline)
 - [ ] T23: PR banner (non-blocking)
-- [ ] T24: End-of-session AI narrative (Supabase Realtime)
+- [ ] T24: End-of-session AI narrative (polling-based delivery)
 - [ ] T25: Deload detection service
 
 ## Phase 5 — Progress & Polish

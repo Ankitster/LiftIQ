@@ -1,18 +1,20 @@
-import os
-from pathlib import Path
-
-from dotenv import load_dotenv
 from sqlalchemy import create_engine
-from sqlalchemy.orm import declarative_base, sessionmaker
+from sqlalchemy.orm import sessionmaker
 
-backend_dir = Path(__file__).resolve().parents[2]
-load_dotenv(backend_dir / ".env")
+from app.core.config import settings
+from app.db.base import Base
 
-database_url = os.getenv("DATABASE_URL")
-if not database_url:
+if not settings.database_url:
     raise ValueError("DATABASE_URL is not set")
 
-engine = create_engine(database_url, pool_pre_ping=True)
-SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+engine = create_engine(
+    settings.database_url,
+    pool_pre_ping=True,
+    pool_size=10,
+    max_overflow=20,
+    pool_timeout=30,
+    future=True,
+)
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine, future=True)
 
-Base = declarative_base()
+__all__ = ["engine", "SessionLocal", "Base"]
